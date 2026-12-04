@@ -1,0 +1,50 @@
+#!/bin/busybox sh
+# -----------------------------------------------------------------------------
+# Guest-side PCIe stress loop (runs as /init inside QEMU).
+#
+# Each iteration runs the edu driver diagnostics once and reports:
+#   STRESS-BEGIN <i> <uptime>
+#   STRESS-FAILDETAIL <i> <first failing check, if any>
+#   STRESS-DMESG <i> <raw kernel log line>       (everything logged during i)
+#   STRESS-END <i> <exit code> <uptime> <recovered: 1/0/empty>
+# After a failure the crash-recovery check reloads the driver (fault injection
+# off) and requires a clean diagnostic pass before the loop continues.
+# -----------------------------------------------------------------------------
+/bin/busybox --install -s /bin
+export PATH=/bin
+mount -t proc proc /proc
+mount -t sysfs sysfs /sys
+mount -t devtmpfs devtmpfs /dev
+mkdir -p /tmp
+
+arg() { sed -n "s/.*$1=\([^ ]*\).*/\1/p" /proc/cmdline; }
+N=$(arg stress_iters); N=${N:-10}
+PPM=$(arg stress_ppm); PPM=${PPM:-0}
+SEED=$(arg stress_seed); SEED=${SEED:-1}
+LOAD="insmod /lib/edu_pci.ko timeout_ms=1000"
+
+echo "STRESS-BOOT $(uname -r) iterations=$N drop_irq_ppm=$PPM"
+$LOAD drop_irq_ppm=$PPM
+dmesg -c > /dev/null
+
+i=1
+while [ $i -le $N ]; do
+  echo "STRESS-BEGIN $i $(cut -d' ' -f1 /proc/uptime)"
+  /bin/edu_diag --dev /dev/edu0 --quick --seed $((SEED * 1000 + i)) > /tmp/out 2>&1
+  rc=$?
+  grep '"FAIL"' /tmp/out | head -1 | sed "s/^EDU-TEST /STRESS-FAILDETAIL $i /"
+  dmesg -r -c | sed "s/^/STRESS-DMESG $i /"
+  rec=""
+  if [ $rc -ne 0 ]; then
+    rmmod edu_pci
+    $LOAD drop_irq_ppm=0
+    if [ -c /dev/edu0 ] && /bin/edu_diag --dev /dev/edu0 --quick --seed 7 > /tmp/rec 2>&1; then rec=1; else rec=0; fi
+    rmmod edu_pci
+    $LOAD drop_irq_ppm=$PPM
+    dmesg -c > /dev/null
+  fi
+  echo "STRESS-END $i $rc $(cut -d' ' -f1 /proc/uptime) $rec"
+  i=$((i + 1))
+done
+echo "STRESS-DONE"
+poweroff -f

@@ -1,0 +1,41 @@
+# -----------------------------------------------------------------------------
+# Nightly stress plan
+#
+# host_workloads run on the machine executing the harness (Linux or Windows);
+# a workload whose tool is missing is recorded as SKIPPED so it shows up as a
+# coverage gap instead of silently disappearing.
+# vm_workloads boot the edu PCIe driver in QEMU (needs ../linux-pcie-driver-diagnostics built).
+# -----------------------------------------------------------------------------
+campaign: nightly-stress
+
+host_workloads:
+  cpu_matrix:
+    category: cpu
+    iterations: 8
+    timeout_s: 60
+    linux: "stress-ng --matrix 2 --matrix-method prod --verify --timeout 4s --metrics-brief"
+    windows: "python -m stresslab.burn cpu --seconds 4"
+  memory_verify:
+    category: memory
+    iterations: 8
+    timeout_s: 60
+    linux: "stress-ng --vm 2 --vm-bytes 128M --vm-method all --verify --timeout 4s"
+    windows: "python -m stresslab.burn memory --mb 256 --seconds 4"
+  gpu_compute:
+    category: gpu
+    iterations: 4
+    timeout_s: 120
+    linux: "gpu_burn 30"
+    windows: "gpu_burn.exe 30"
+
+vm_workloads:
+  pcie_edu_diag:
+    category: pcie
+    iterations: 30
+    seed: 1
+    driver_repo: ../../linux-pcie-driver-diagnostics
+    # Two "driver versions": the same module with its lost-completion fault
+    # injection off and on - a controlled stand-in for a driver regression.
+    driver_versions:
+      "1.0": {drop_irq_ppm: 0}
+      "1.1-rc1": {drop_irq_ppm: 3000}

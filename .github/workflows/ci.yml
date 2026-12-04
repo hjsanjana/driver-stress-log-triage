@@ -1,0 +1,50 @@
+name: ci
+on: [push, pull_request, workflow_dispatch]
+jobs:
+  linux:
+    runs-on: ubuntu-24.04
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: stress
+          POSTGRES_PASSWORD: stress
+          POSTGRES_DB: stresslab
+        ports: ["5432:5432"]
+        options: --health-cmd pg_isready --health-interval 5s --health-retries 10
+    env:
+      DSN: postgresql://stress:stress@127.0.0.1:5432/stresslab
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: sudo apt-get update && sudo apt-get install -y stress-ng
+      - run: pip install -e .[test]
+      - name: Parsers, classifier, runner, SQL analytics
+        run: STRESSLAB_TEST_DSN=$DSN pytest -q
+      - name: Host stress workloads into PostgreSQL (GPU is expected to be SKIPPED)
+        run: python -m stresslab run config/plan.yaml --db $DSN --reset --only cpu_matrix,memory_verify,gpu_compute --out results/linux
+      - uses: actions/upload-artifact@v4
+        with:
+          name: linux-report
+          path: results/linux
+
+  # Experimental: exercises the Windows code paths (process-group kill,
+  # wevtutil collection, pure-Python stress kernels) on a real Windows host.
+  windows:
+    runs-on: windows-latest
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -e .[test]
+      - run: pytest -q tests/test_logs.py
+      - name: Host stress workloads, results to JSONL (no database on this runner)
+        run: python -m stresslab run config/plan.yaml --jsonl results/windows.jsonl --only cpu_matrix,memory_verify,gpu_compute --out results
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows-results
+          path: results/windows.jsonl

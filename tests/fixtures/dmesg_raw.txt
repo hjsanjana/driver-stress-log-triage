@@ -1,0 +1,12 @@
+<6>[    0.000000] Linux version 6.8.0-151-generic (buildd@lcy02-amd64-009)
+<4>[   12.104511] edu_pci: module verification failed: signature and/or required key missing - tainting kernel
+<6>[   12.118030] edu_pci 0000:00:03.0: edu0: id 0x010000ed (v1.0), BAR0 [mem 0xfe900000-0xfe9fffff], MSI irq 24
+<4>[  131.554201] edu_pci 0000:00:03.0: edu0: timed out waiting for interrupt (wanted 0x100, saw 0)
+<4>[  187.002113] edu_pci 0000:00:04.0: edu1: timed out waiting for interrupt (wanted 0x1, saw 0)
+<4>[  201.338702] pcieport 0000:00:1c.0: AER: Corrected error received: 0000:01:00.0
+<4>[  201.338720] nvme 0000:01:00.0: PCIe Bus Error: severity=Corrected, type=Physical Layer, (Receiver ID)
+<3>[  242.920115] INFO: task kworker/u8:3:1873 blocked for more than 122 seconds.
+<0>[  301.000415] watchdog: BUG: soft lockup - CPU#1 stuck for 23s! [stress-ng:2210]
+<4>[  305.112233] WARNING: CPU: 0 PID: 3301 at drivers/gpu/drm/i915/gt/intel_reset.c:1427 intel_gt_reset+0x2a1/0x2e0 [i915]
+<1>[  410.771002] BUG: unable to handle page fault for address: ffffffffc0566054
+<6>[  411.000000] systemd[1]: Started Daily apt download activities.

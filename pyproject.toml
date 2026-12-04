@@ -1,0 +1,28 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "stresslab"
+version = "1.0.0"
+description = "Cross-platform driver stress harness: dmesg/journalctl/Windows Event Log parsing into PostgreSQL, SQL window-function triage"
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "MIT" }
+authors = [{ name = "Sanjana Halavarthi Jagadeesha" }]
+dependencies = ["PyYAML>=6", "psycopg2-binary>=2.9", "numpy>=1.24", "matplotlib>=3.7"]
+
+[project.optional-dependencies]
+test = ["pytest>=7"]
+
+[project.scripts]
+stresslab = "stresslab.__main__:main"
+
+[tool.setuptools]
+packages = ["stresslab", "stresslab.sql"]
+
+[tool.setuptools.package-data]
+"stresslab.sql" = ["*.sql"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

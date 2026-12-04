@@ -1,0 +1,6 @@
+[
+  {"TimeCreated": "/Date(1764796487512)/", "ProviderName": "Microsoft-Windows-WER-SystemErrorReporting", "Id": 1001, "Level": 2, "LogName": "System", "RecordId": 88214,
+   "Message": "The computer has rebooted from a bugcheck.  The bugcheck was: 0x0000009f (0x0000000000000003, 0xffffad0c1f2a8060, 0xfffff8074c8a7750, 0xffffad0c22d1a8a0)."},
+  {"TimeCreated": "2026-12-03T21:20:02.120Z", "ProviderName": "storahci", "Id": 129, "Level": 3, "LogName": "System", "RecordId": 88220,
+   "Message": "Reset to device, \\Device\\RaidPort0, was issued."}
+]

@@ -1,0 +1,37 @@
+# Log classification rules. First match wins. `hang: true` marks events that
+# turn a failing iteration into a HANG (the work stopped making progress)
+# rather than an ordinary functional FAIL.
+#
+# Linux patterns match the kernel/journal message; Windows rules match the
+# event provider and ID (and optionally the message).
+linux:
+  - {name: kernel_panic,     category: crash,   severity: critical, hang: true,  match: "Kernel panic - not syncing"}
+  - {name: kernel_oops,      category: crash,   severity: critical, hang: false, match: "BUG: unable to handle|general protection fault|Oops:"}
+  - {name: kernel_warning,   category: kernel,  severity: error,    hang: false, match: "WARNING: CPU: \\d+ PID: \\d+ at"}
+  - {name: soft_lockup,      category: hang,    severity: critical, hang: true,  match: "soft lockup - CPU#\\d+ stuck"}
+  - {name: hung_task,        category: hang,    severity: error,    hang: true,  match: "task \\S+ blocked for more than \\d+ seconds"}
+  - {name: rcu_stall,        category: hang,    severity: error,    hang: true,  match: "rcu: INFO: rcu_\\w+ detected stalls"}
+  - {name: driver_irq_timeout, category: driver_timeout, severity: error, hang: true, match: "timed out waiting for interrupt"}
+  - {name: nvme_timeout,     category: driver_timeout, severity: error, hang: true, match: "nvme\\d+: I/O \\d+ QID \\d+ timeout"}
+  - {name: gpu_hang,         category: driver_timeout, severity: error, hang: true, match: "GPU HANG|ring \\w+ timeout|amdgpu: .*timeout"}
+  - {name: pcie_aer_uncorrected, category: pcie, severity: critical, hang: false, match: "PCIe Bus Error: severity=Uncorrect"}
+  - {name: pcie_aer_corrected,   category: pcie, severity: warning,  hang: false, match: "PCIe Bus Error: severity=Corrected"}
+  - {name: link_down,        category: pcie,    severity: error,    hang: false, match: "Link Down|link is down"}
+  - {name: mce,              category: hardware, severity: critical, hang: false, match: "Machine check events logged|mce: \\[Hardware Error\\]"}
+  - {name: edac_ce,          category: memory,  severity: warning,  hang: false, match: "EDAC .* CE "}
+  - {name: oom_kill,         category: memory,  severity: error,    hang: false, match: "Out of memory: Killed process"}
+  - {name: module_taint,     category: info,    severity: info,     hang: false, match: "module verification failed|taints kernel"}
+  - {name: driver_probe_fail, category: driver, severity: error,    hang: false, match: "probe .* failed with error|probe of \\S+ failed"}
+
+windows:
+  - {name: unexpected_shutdown, category: crash, severity: critical, hang: true,  provider: Microsoft-Windows-Kernel-Power, event_id: 41}
+  - {name: bugcheck,         category: crash,   severity: critical, hang: false, provider: Microsoft-Windows-WER-SystemErrorReporting, event_id: 1001}
+  - {name: display_tdr,      category: driver_timeout, severity: error, hang: true, provider: Display, event_id: 4101}
+  - {name: nvidia_tdr,       category: driver_timeout, severity: error, hang: true, provider: nvlddmkm, event_id: 13}
+  - {name: whea_corrected,   category: hardware, severity: warning, hang: false, provider: Microsoft-Windows-WHEA-Logger, event_id: 17}
+  - {name: whea_fatal,       category: hardware, severity: critical, hang: false, provider: Microsoft-Windows-WHEA-Logger, event_id: 18}
+  - {name: whea_pcie,        category: pcie,    severity: warning,  hang: false, provider: Microsoft-Windows-WHEA-Logger, event_id: 19}
+  - {name: disk_retry,       category: driver_timeout, severity: warning, hang: false, provider: disk, event_id: 153}
+  - {name: storport_reset,   category: driver_timeout, severity: error, hang: true, provider: storahci, event_id: 129}
+  - {name: driver_load_fail, category: driver,  severity: error,    hang: false, provider: Service Control Manager, event_id: 7026}
+  - {name: app_crash,        category: crash,   severity: error,    hang: false, provider: Application Error, event_id: 1000}
